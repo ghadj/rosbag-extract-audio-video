@@ -1,197 +1,88 @@
-## *based on [jsk_common/jsk_rosbag_tools/](https://github.com/jsk-ros-pkg/jsk_common/tree/master/jsk_rosbag_tools)*
+# Rosbag Extract Audio Video
 
-# rosbag-extract-audio-video
+Extracts audio and video from ROS bag files, including recordings where the camera images and the audio are stored in separate bags. Based on jsk_rosbag_tools.
 
-Tools such as creating video from rosbag and compressing rosbag images.
+**Tool** · 2023 · Python · ROS · BSD-3-Clause
 
-## bag_to_video.py
+## Overview
 
-Create video from rosbag.
+ROS records sensor data, such as camera images and microphone audio, into bag files. This package turns those recordings into ordinary media files: a video with sound, or audio on its own. It also includes the other bag utilities from jsk_rosbag_tools [1]: converting a video back into a bag, compressing image topics, merging bags, and turning `/tf_static` into `/tf`.
 
-### Usage
+## Changes from jsk_rosbag_tools
 
-```
-usage: bag_to_video.py [-h] [--out OUT] [--fps FPS] [--samplerate SAMPLERATE] [--channels CHANNELS] [--audio-topic AUDIO_TOPIC] [--image-topic IMAGE_TOPIC [IMAGE_TOPIC ...]] input_bagfile
+- **Separate image and audio bags:** `bag_to_video.py` takes one or more image bags (`--image-bagfiles`) and an optional audio bag (`--audio-bagfile`), and joins the image bags into a single video.
+- **Video without audio:** if no audio bag is given, only the video is extracted.
+- **Time window:** `--start` and `--end` limit both scripts to part of a recording.
+- **All audio topics:** if `--audio-topic` is not given, `bag_to_audio.py` extracts every audio topic in the bag.
+- **Output folder:** when the output path is a folder, audio and video are saved there as separate files.
+- **VS Code launch configurations** for both scripts, in `.vscode/launch.json`.
 
-rosbag to video
+## Getting started
 
-positional arguments:
-  input_bagfile
+### Requirements
 
-optional arguments:
-  -h, --help            show this help message and exit
-  --out OUT, -o OUT     output directory path or filename.
-                        If more than one --image-topic are specified,
-                        this will be interpreted as a directory name.
-                        Otherwise this is the file name.
-  --fps FPS
-  --samplerate SAMPLERATE, -r SAMPLERATE
-                        sampling rate
-  --channels CHANNELS   number of input channels
-  --audio-topic AUDIO_TOPIC
-  --image-topic IMAGE_TOPIC [IMAGE_TOPIC ...]
-                        Topic name to extract.
-```
+- ROS 1 (catkin) with Python 3
+- The ROS packages `audio_common_msgs` and `cv_bridge`, and FFmpeg
+- `moviepy` (see `requirements.in`)
 
-### Example
+### Install
 
-```
-rosrun jsk_rosbag_tools bag_to_video.py $(rospack find jsk_rosbag_tools)/samples/data/20220530173950_go_to_kitchen_rosbag.bag \
-  --samplerate 16000 --channels 1 --audio-topic /audio \
-  --image-topic /head_camera/rgb/throttled/image_rect_color/compressed \
-  -o /tmp/20220530173950_go_to_kitchen_rosbag.mp4
+Clone the package into a catkin workspace and build it:
+
+```bash
+cd ~/catkin_ws/src
+git clone https://github.com/ghadj/rosbag-extract-audio-video.git
+cd ~/catkin_ws
+catkin build rosbag-extract-audio-video
+source devel/setup.bash
 ```
 
-## bag_to_audio.py
+### Extract a video
 
-Create audio file from rosbag.
-
-### Usage
-
-```
-usage: bag_to_audio.py [-h] [--out OUT] [--samplerate SAMPLERATE] [--channels CHANNELS] [--audio-topic AUDIO_TOPIC] input_bagfile
-
-rosbag to audio
-
-positional arguments:
-  input_bagfile
-
-optional arguments:
-  -h, --help            show this help message and exit
-  --out OUT, -o OUT     output filename. If `--audio-topic`_info is exists, you don't have to specify samplerate and channels.
-  --samplerate SAMPLERATE, -r SAMPLERATE
-                        sampling rate
-  --channels CHANNELS   number of input channels
-  --audio-topic AUDIO_TOPIC
+```bash
+python3 scripts/bag_to_video.py \
+  --image-bagfiles camera_1.bag camera_2.bag \
+  --image-topic /camera/image_raw/compressed \
+  --audio-bagfile audio.bag --audio-topic /audio \
+  --samplerate 16000 --channels 1 \
+  --out output/
 ```
 
-### Example
+### Extract audio
 
-```
-rosrun jsk_rosbag_tools bag_to_audio.py $(rospack find jsk_rosbag_tools)/samples/data/20220530173950_go_to_kitchen_rosbag.bag \
-  --samplerate 16000 --channels 1 --audio-topic /audio \
-  -o /tmp/20220530173950_go_to_kitchen_rosbag.wav
+```bash
+python3 scripts/bag_to_audio.py recording.bag --samplerate 16000 --channels 1 --out output/
 ```
 
-## video_to_bag.py
+### Common options
 
-Convert video file to bagfile.
+| Option | Meaning |
+|---|---|
+| `--start`, `--end` | Extract only messages between these ROS timestamps, in seconds |
+| `--samplerate`, `--channels` | Audio format, if the bag has no audio info topic |
+| `--out` | Output file, or a folder to save separate files in |
 
-### Usage
+Run any script with `-h` for all options. The other tools (`video_to_bag.py`, `compress_imgs.py`, `merge.py`, `tf_static_to_tf.py`) work as described in the [jsk_rosbag_tools documentation](https://github.com/jsk-ros-pkg/jsk_common/tree/master/jsk_rosbag_tools).
 
-```
-usage: video_to_bag.py [-h] [--out output_file] [--topic-name TOPIC_NAME] [--compress] [--no-progress-bar] inputvideo
-
-Convert video to bag.
-
-positional arguments:
-  inputvideo
-
-optional arguments:
-  -h, --help            show this help message and exit
-  --out output_file, -o output_file
-                        name of the output bag file
-  --topic-name TOPIC_NAME
-                        Converted topic name.
-  --compress            Compress Image flag.
-  --no-progress-bar     Don't show progress bar.
-```
-
-### Example
+## Repository structure
 
 ```
-rosrun jsk_rosbag_tools video_to_bag.py /tmp/output_bag/head_camera--slash--rgb--slash--throttled--slash--image_rect_color--slash--compressed-with-audio.mp4 \
-    -o /tmp/output_bag/video.bag --compress
+scripts/                     command-line tools
+  bag_to_video.py, bag_to_audio.py
+  video_to_bag.py, compress_imgs.py, merge.py, tf_static_to_tf.py
+python/jsk_rosbag_tools/     the library behind the scripts
+.vscode/launch.json          debug configurations
+package.xml, CMakeLists.txt  catkin package files
 ```
 
-## compress_imgs.py
+## Context
 
-Convert `Image` messages to `CompressedImage` or `CompressedDepthImage`.
+Developed in 2023 as a tool for the author's MSc thesis.
 
-### Usage
+## References
 
-```
-usage: compress_imgs.py [-h] [--out OUT] [--compressed-topics [COMPRESSED_TOPICS [COMPRESSED_TOPICS ...]]] [--replace] [--no-progress-bar] input_bagfile
+1. I. Yanokura, JSK Lab. [jsk_rosbag_tools](https://github.com/jsk-ros-pkg/jsk_common/tree/master/jsk_rosbag_tools), part of jsk_common.
 
-Convert Image messages to CompressedImage or CompressedDepthImage
+## License
 
-positional arguments:
-  input_bagfile         input bagfile path
-
-optional arguments:
-  -h, --help            show this help message and exit
-  --out OUT, -o OUT     output bagfile path
-  --compressed-topics [COMPRESSED_TOPICS [COMPRESSED_TOPICS ...]]
-                        this image topics are compressed
-  --replace
-  --no-progress-bar     Don't show progress bar.
-```
-
-### Example
-
-```
-rosrun jsk_rosbag_tools compress_imgs.py $(rospack find jsk_rosbag_tools)/samples/data/20220530173950_go_to_kitchen_rosbag.bag \
-  -o /tmp/20220530173950_go_to_kitchen_rosbag-compressed.bag
-```
-
-## tf_static_to_tf.py
-
-Convert tf_static to tf and save it as a rosbag.
-
-```
-usage: tf_static_to_tf.py [-h] [--out OUT] [--no-progress-bar] input_bagfile
-
-Convert tf_static to tf and save it as a rosbag
-
-positional arguments:
-  input_bagfile      input bagfile path
-
-optional arguments:
-  -h, --help         show this help message and exit
-  --out OUT, -o OUT  output bagfile path
-  --no-progress-bar  Don't show progress bar.
-```
-
-### Example
-
-```
-rosrun jsk_rosbag_tools tf_static_to_tf.py $(rospack find jsk_rosbag_tools)/samples/data/20220530173950_go_to_kitchen_rosbag.bag
-```
-
-### Note
-
-`jsk_topic_tools` has a [static_tf_republisher.py](https://jsk-docs.readthedocs.io/projects/jsk_common/en/latest/jsk_topic_tools/scripts/static_tf_republisher.html) which republish `/tf_static` from a rosbag file.
-
-`tf_static_to_tf.py` is an approach to rewrite the rosbag file.
-
-## merge.py
-
-Merges two bagfiles.
-
-### Usage
-
-```
-usage: merge.py [-h] [--out output_file] [--topics TOPICS] [-i] main_bagfile bagfile
-
-Merges two bagfiles.
-
-positional arguments:
-  main_bagfile          path to a bagfile, which will be the main bagfile
-  bagfile               path to a bagfile which should be merged to the main bagfile
-
-optional arguments:
-  -h, --help            show this help message and exit
-  --out output_file, -o output_file
-                        name of the output file
-  --topics TOPICS, -t TOPICS
-                        topics which should be merged to the main bag
-  -i                    reindex bagfile
-```
-
-### Example
-
-```
-rosrun jsk_rosbag_tools merge.py \
-    $(rospack find jsk_rosbag_tools)/samples/data/20220530173950_go_to_kitchen_rosbag.bag \
-    $(rospack find jsk_rosbag_tools)/samples/data/2022-05-07-hello-test.bag
-```
+[BSD-3-Clause](LICENSE) © 2023 Georgios Hadjiantonis, for the changes listed above. Based on jsk_rosbag_tools, declared under the BSD license in its `package.xml`.
