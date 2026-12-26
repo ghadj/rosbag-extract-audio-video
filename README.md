@@ -81,7 +81,7 @@ Developed in 2023 as a tool for the author's MSc thesis.
 
 ## References
 
-1. I. Yanokura, JSK Lab. [jsk_rosbag_tools](https://github.com/jsk-ros-pkg/jsk_common/tree/master/jsk_rosbag_tools), part of jsk_common.
+1. I. Yanokura. jsk_rosbag_tools. *jsk-ros-pkg/jsk_common*, GitHub. [github.com/jsk-ros-pkg/jsk_common](https://github.com/jsk-ros-pkg/jsk_common/tree/master/jsk_rosbag_tools)
 
 ## License
 
